@@ -307,6 +307,37 @@ body.glass .furi rt{color:rgba(255,255,255,.8)}
 .tin.pyin::placeholder{font-size:16px}
 .opts.glyphs .opt small{font-family:var(--ui);font-size:12px}
 body.glass .tk{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24);color:#fff}
+.tonelegend{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tl{display:flex;align-items:baseline;gap:6px;padding:8px 10px;background:var(--indigo-soft);border-radius:10px}
+.tl .tlm{font-family:var(--kanji);font-size:22px;font-weight:700;color:var(--indigo);min-width:22px}
+.tl small{color:var(--muted);font-size:11px;flex-basis:100%}
+body.glass .tl{background:rgba(255,255,255,.1)}
+.toneguides{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.toneguide{padding:12px!important;border:1px solid var(--line)}
+.toneguide svg{width:100%;height:auto;display:block}
+.tgname{font-weight:700;font-size:14px;margin-top:8px}
+.tgchar{margin-top:2px}
+.tonegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.tonegrid.two{grid-template-columns:1fr 1fr}
+.tonepick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border:1px solid var(--line);background:var(--card);border-radius:14px;cursor:pointer;font-family:var(--ui)}
+.tonepick svg{width:100%;max-width:150px;height:auto}
+.tonepick .tl2{font-weight:700;font-size:14px}
+.tonepick:disabled{opacity:1}
+.tonepick.right{border-color:var(--ok);background:var(--ok-soft,rgba(47,158,95,.12))}
+.tonepick.wrong{border-color:var(--seal);background:rgba(216,53,43,.1)}
+.wordgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.wordpick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border:1px solid var(--line);background:var(--card);border-radius:14px;cursor:pointer;font-family:var(--ui)}
+.wordpick svg{width:100%;max-width:150px;height:auto}
+.wordpick .tl2{font-weight:700;font-size:15px}
+.wordpick.right{border-color:var(--ok);background:var(--ok-soft,rgba(47,158,95,.12))}
+.wordpick.wrong{border-color:var(--seal);background:rgba(216,53,43,.1)}
+.playbig{width:84px;height:84px;border-radius:50%;border:none;background:var(--seal);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(216,53,43,.35)}
+.playbig:active{transform:scale(.96)}
+body.glass .tonepick,body.glass .wordpick,body.glass .toneguide{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22)}
+body.glass .tonepick .tl2,body.glass .wordpick .tl2{color:#fff}
+body.glass .toneguide .tgchar b,body.glass .toneguide .tgchar span{color:#fff}
+body.glass .exsent,body.glass .exread,body.glass .exsent .blank{color:#fff}
+body.glass .verdict small{color:rgba(255,255,255,.82)}
 </style>
 </head>
 <body>
@@ -539,7 +570,7 @@ function css(v){return getComputedStyle(document.documentElement).getPropertyVal
 function clearWriter(){try{if(writer){writer.cancelQuiz();writer.pauseAnimation();}}catch(e){}writer=null;}
 function show(el){clearWriter();app.replaceChildren(el);window.scrollTo(0,0);updateBg();}
 function updateBg(){
-  const studyish=(view==='study'||view==='type');
+  const studyish=(view==='study'||view==='type'||view==='tones'||view==='exam');
   const want=!!bgData(P.s.bg)&&(view==='home'||(P.s.bgstudy&&studyish));
   const b=document.body;
   b.classList.toggle('bg-on',want);
@@ -552,7 +583,7 @@ function renderHome(){
   const c=counts();
   const learned=K.filter(k=>kStatus(k.c)>0).length;
   const mastered=K.filter(k=>kStatus(k.c)===3).length;
-  const vb=countsFor(VOCAB,vkey,'nwv').due,cb=countsFor(NOUNS,ckey,'nwc').due;
+  const vb=countsFor(VOCAB,vkey,'nwv').due,cb=countsFor(NOUNS,ckey,'nwc').due,tb=tonesCounts().due;
   const lvChips=[1,2,3,4,5,6].map(l=>{
     const tot=K.filter(k=>k.lv===l);
     const got=tot.filter(k=>kStatus(k.c)>0).length;
@@ -587,10 +618,12 @@ function renderHome(){
     h('div',{class:'card'},h('h2',null,'Vocabulario y clasificadores'),
       h('div',{class:'menu'},
         h('button',{class:'mitem',onclick:renderVocab},h('span',null,h('b',null,'Vocabulario'),h('span',{class:'sub'},'Escribe el pinyin con tonos')),vb?h('span',{class:'badge'},vb):h('span',{class:'cj',lang:'zh-Hans'},'词')),
-        h('button',{class:'mitem',onclick:renderClassifiers},h('span',null,h('b',null,'Clasificadores'),h('span',{class:'sub'},'个, 本, 张, 只, 杯, 件…')),cb?h('span',{class:'badge'},cb):h('span',{class:'cj',lang:'zh-Hans'},'量')))),
+        h('button',{class:'mitem',onclick:renderClassifiers},h('span',null,h('b',null,'Clasificadores'),h('span',{class:'sub'},'个, 本, 张, 只, 杯, 件…')),cb?h('span',{class:'badge'},cb):h('span',{class:'cj',lang:'zh-Hans'},'量')),
+        h('button',{class:'mitem',onclick:renderToneHome},h('span',null,h('b',null,'Tonos'),h('span',{class:'sub'},'Curvas, oído y micrófono')),tb?h('span',{class:'badge'},tb):h('span',{class:'cj',lang:'zh-Hans'},'声')))),
     h('div',{class:'row'},
       h('button',{class:'btn',onclick:()=>renderList()},'Lista de caracteres'),
       h('button',{class:'btn',onclick:()=>startFree()},'Práctica libre')),
+    h('button',{class:'btn block',onclick:renderExam},'Examen de práctica'),
     h('p',{class:'sync',id:'syncnote'},syncText()),
     h('p',{class:'credit'},'Trazos: Make Me a Hanzi (Arphic PL) vía hanzi-writer-data. Significados: CC-CEDICT (CC BY-SA 4.0). Listas: HSK 3.0, complete-hsk-vocabulary.'));
   show(el);
@@ -1336,14 +1369,458 @@ function renderClassDetail(c){
     h('button',{class:'btn primary block',onclick:()=>startType(shuffle(list).slice(0,15).map(v=>({kind:'c',x:v,fc:c,isNew:!stK(ckey(v))})),()=>renderClassDetail(c))},'Practicar este clasificador')));
 }
 
+/* ================= PRÁCTICA DE TONOS ================= */
+let TONES=[],WORDTONES=[],TN=null,toneMode='pairs',toneRounds=10;
+const TONE_ORD={1:'Primer tono',2:'Segundo tono',3:'Tercer tono',4:'Cuarto tono',5:'Tono neutro'};
+const TONE_SHORT={1:'1.º',2:'2.º',3:'3.er',4:'4.º',5:'neutro'};
+const TONE_COLOR={1:'#d8352b',2:'#d98a1f',3:'#2f9e5f',4:'#2b5fd8',5:'#8a93a0'};
+const TONE_TIP={1:'Alto y plano, como sostener una nota. «Laaa…»',2:'Sube, como cuando preguntas sorprendido. «¿Eh?»',3:'Baja hasta el fondo y vuelve a subir un poco. «Mmm…» dudando.',4:'Cae rápido y con fuerza, como una orden. «¡Ya!»',5:'Corto y suave, sin fuerza.'};
+const TONE_PATH={ // curva dentro de un viewBox 0 0 100 60 (y pequeña = agudo)
+  1:'M12,16 L88,16',
+  2:'M12,46 Q40,44 88,14',
+  3:'M12,24 Q16,52 50,50 Q84,48 88,22',
+  4:'M12,12 L88,50',
+  5:'M30,30 L70,30'};
+function toneSVG(t,size){
+  const w=size||100,h=(size?size*0.6:60),col=TONE_COLOR[t];
+  let lines='';for(let i=1;i<=5;i++){const y=6+i*9.6;lines+='<line x1="8" y1="'+y+'" x2="92" y2="'+y+'" stroke="var(--line)" stroke-width="0.8"/>';}
+  return '<svg viewBox="0 0 100 60" width="'+w+'" height="'+h+'" aria-hidden="true">'+lines+'<path d="'+TONE_PATH[t]+'" fill="none" stroke="'+col+'" stroke-width="5" stroke-linecap="round"/></svg>';
+}
+function svgEl(html){const d=document.createElement('div');d.innerHTML=html;return d.firstChild;}
+function toneCurve(t,size){const s=svgEl(toneSVG(t,size));return s;}
+function wordCurveSVG(ts,size){
+  const w=size||140,h=(size?size*0.43:60),half=46;
+  let lines='';for(let i=1;i<=5;i++){const y=6+i*9.6;lines+='<line x1="4" y1="'+y+'" x2="96" y2="'+y+'" stroke="var(--line)" stroke-width="0.8"/>';}
+  let paths='';
+  ts.forEach((t,idx)=>{
+    const ox=idx*half+4;const sc=half/100;
+    const d=TONE_PATH[t].replace(/([0-9.]+),([0-9.]+)/g,(m,x,y)=>((+x)*sc+ox).toFixed(1)+','+y);
+    paths+='<path d="'+d+'" fill="none" stroke="'+TONE_COLOR[t]+'" stroke-width="5" stroke-linecap="round"/>';
+  });
+  return '<svg viewBox="0 0 100 60" width="'+w+'" height="'+h+'" aria-hidden="true">'+lines+paths+'</svg>';
+}
+
+/* ---------- datos y calendario ---------- */
+const tkey=g=>'t|'+g.base;
+function tonesAllowed(g){return P.s.lv.includes(g.lv);}
+function tonesCounts(){
+  rollDay();const now=Date.now();const al=TONES.filter(tonesAllowed);let due=0,pool=0;
+  for(const g of al){const s=stK(tkey(g));if(s){if(s.d<=now)due++;}else pool++;}
+  return {due:Math.min(due,30),nw:Math.min(pool,Math.max(0,P.s.np-(P.d.nwt||0))),pool,learned:al.length-pool,total:al.length};
+}
+
+/* ---------- confusiones (lo que más confundes) ---------- */
+function logConfusion(heard,chosen){
+  if(heard===chosen)return;
+  P.tc=P.tc||{};const k=heard+'>'+chosen;P.tc[k]=(P.tc[k]||0)+1;save();
+}
+function topConfusions(n){
+  const tc=P.tc||{};return Object.keys(tc).map(k=>{const[a,b]=k.split('>');return {a:+a,b:+b,n:tc[k]};}).sort((x,y)=>y.n-x.n).slice(0,n||3);
+}
+// peso para que los tonos más fallados salgan más
+function toneWeight(t){const tc=P.tc||{};let w=1;for(const k in tc){const[a]=k.split('>');if(+a===t)w+=tc[k];}return w;}
+function weightedTone(pool){
+  const ws=pool.map(toneWeight);const sum=ws.reduce((a,b)=>a+b,0);let r=Math.random()*sum;
+  for(let i=0;i<pool.length;i++){r-=ws[i];if(r<=0)return pool[i];}
+  return pool[pool.length-1];
+}
+
+/* ---------- la guía visual de los 4 tonos ---------- */
+function toneGuideCard(t){
+  const ex=TONES.find(g=>g.items.some(i=>i.t===t&&tonesAllowed(g)))||TONES.find(g=>g.items.some(i=>i.t===t));
+  const it=ex?ex.items.find(i=>i.t===t):null;
+  const card=h('button',{class:'card toneguide',onclick:()=>{if(it)speak(it.c,true);},style:'text-align:left;cursor:pointer'},
+    svgEl(toneSVG(t)),
+    h('div',{class:'tgname',style:'color:'+TONE_COLOR[t]},TONE_ORD[t]),
+    it?h('div',{class:'tgchar'},h('span',{lang:'zh-Hans',style:'font-family:var(--kanji);font-size:26px'},it.c),' ',h('b',null,it.py)):null,
+    h('p',{class:'muted',style:'margin:6px 0 0;font-size:13px'},TONE_TIP[t]));
+  return card;
+}
+
+/* ---------- sesión (elegir por curva) ---------- */
+function toneItems(mode){
+  const al=TONES.filter(tonesAllowed);
+  if(mode==='words'){
+    const w=WORDTONES.filter(x=>P.s.lv.includes(x.lv));
+    return shuffle(w).slice(0,toneRounds).map(x=>({word:x}));
+  }
+  // pairs y four: elegir grupos con audio disponible, tono objetivo ponderado por fallos
+  const pool=shuffle(al).slice(0,Math.max(toneRounds*2,20));
+  const items=[];
+  for(const g of shuffle(al)){
+    if(items.length>=toneRounds)break;
+    const tones=g.items.map(i=>i.t);
+    if(mode==='pairs'&&tones.length<2)continue;
+    const target=weightedTone(tones);
+    items.push({g,target});
+  }
+  return items.slice(0,toneRounds);
+}
+function startTones(mode){
+  toneMode=mode;
+  const items=toneItems(mode);
+  if(!items.length){renderToneHome();return;}
+  TN={mode,items,i:0,ok:0,combo:0,best:0,answers:[]};
+  toneRound();
+}
+function toneBar(){
+  const pct=Math.round(100*TN.i/TN.items.length);
+  const label=TN.mode==='pairs'?'Parejas':TN.mode==='four'?'Los cuatro tonos':'Palabras';
+  return h('div',{class:'bar'},
+    h('button',{class:'iconbtn',onclick:renderToneHome,'aria-label':'Salir'},'Salir'),
+    h('div',{class:'prog'},h('i',{style:'width:'+pct+'%'})),
+    h('span',{class:'tag'},label+' · '+(TN.i+1)+'/'+TN.items.length),
+    h('span',{class:'count-txt'},'combo '+TN.combo));
+}
+function toneRound(){
+  view='tones';
+  if(TN.i>=TN.items.length)return endTones();
+  return TN.mode==='words'?wordRound():toneChoiceRound();
+}
+function playBtnBig(say){
+  return h('button',{class:'playbig',onclick:()=>speak(say,true),'aria-label':'Escuchar'},
+    svgEl('<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8a5 5 0 0 1 0 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'));
+}
+function toneChoiceRound(){
+  const it=TN.items[TN.i];const g=it.g;const target=it.target;
+  const say=g.items.find(i=>i.t===target)||pick(g.items);
+  let tones;
+  if(TN.mode==='pairs'){
+    const others=g.items.map(i=>i.t).filter(t=>t!==target);
+    const distractor=others.length?pick(others):pick([1,2,3,4].filter(t=>t!==target));
+    tones=shuffle([target,distractor]);
+  }else{tones=[1,2,3,4];}
+  const feedback=h('div',{class:'wrap'});let answered=false;
+  const cards=tones.map(t=>h('button',{class:'tonepick',onclick:()=>choose(t)},
+    svgEl(toneSVG(t,120)),h('span',{class:'tl2',style:'color:'+TONE_COLOR[t]},TONE_ORD[t])));
+  function choose(t){
+    if(answered)return;answered=true;
+    const ok=t===target;
+    cards.forEach((c,idx)=>{c.disabled=true;if(tones[idx]===target)c.classList.add('right');else if(tones[idx]===t)c.classList.add('wrong');});
+    TN.answers.push({heard:target,chosen:t,ok});logConfusion(target,t);
+    if(ok){TN.ok++;TN.combo++;TN.best=Math.max(TN.best,TN.combo);}else TN.combo=0;
+    feedback.append(
+      h('div',{class:'verdict '+(ok?'good':'again')},h('span',{class:'big'},ok?'◎':'△'),
+        h('div',null,ok?'Correcto':'Era '+TONE_ORD[target],h('small',null,say.c+' '+say.py+' · '+TONE_TIP[target]))),
+      h('div',{class:'row'},h('button',{class:'btn',onclick:()=>speak(say.c,true)},'▶ Oír otra vez'),
+        h('button',{class:'btn primary',onclick:()=>{TN.i++;toneRound();}},'Siguiente')));
+    setTimeout(()=>feedback.scrollIntoView({behavior:'smooth',block:'start'}),160);
+  }
+  show(h('div',{class:'wrap'},toneBar(),
+    h('div',{class:'card',style:'text-align:center'},
+      playBtnBig(say.c),
+      h('p',{class:'muted',style:'margin:14px 0 0'},'Escucha la sílaba: ¿qué tono es?')),
+    h('div',{class:'tonegrid'+(TN.mode==='pairs'?' two':'')},cards),feedback));
+  if(audioOn())setTimeout(()=>speak(say.c,true),350);
+}
+function wordRound(){
+  const it=TN.items[TN.i];const wd=it.word;const correct=wd.t.slice();
+  // 3 distractores: combinaciones distintas
+  const set=new Set([correct.join('')]);const opts=[correct];
+  let guard=0;
+  while(opts.length<4&&guard++<60){
+    const a=correct.slice();const idx=Math.random()<0.5?0:1;a[idx]=pick([1,2,3,4].filter(t=>t!==a[idx]));
+    if(!set.has(a.join(''))){set.add(a.join(''));opts.push(a);}
+  }
+  const shown=shuffle(opts);const feedback=h('div',{class:'wrap'});let answered=false;
+  const cards=shown.map(ts=>h('button',{class:'wordpick',onclick:()=>choose(ts)},
+    svgEl(wordCurveSVG(ts,150)),h('span',{class:'tl2'},ts.map(x=>TONE_SHORT[x]).join(' + '))));
+  function choose(ts){
+    if(answered)return;answered=true;
+    const ok=ts.join('')===correct.join('');
+    cards.forEach((c,idx)=>{c.disabled=true;if(shown[idx].join('')===correct.join(''))c.classList.add('right');else if(shown[idx]===ts)c.classList.add('wrong');});
+    TN.answers.push({ok});for(let k=0;k<2;k++)logConfusion(correct[k],ts[k]);
+    if(ok){TN.ok++;TN.combo++;TN.best=Math.max(TN.best,TN.combo);}else TN.combo=0;
+    feedback.append(
+      h('div',{class:'verdict '+(ok?'good':'again')},h('span',{class:'big'},ok?'◎':'△'),
+        h('div',null,ok?'Correcto':'Era '+correct.map(x=>TONE_SHORT[x]).join(' + '),
+          h('small',null,wd.w+' '+wd.p+' · '+wd.g.slice(0,30)))),
+      h('div',{class:'row'},h('button',{class:'btn',onclick:()=>speak(wd.w,true)},'▶ Oír otra vez'),
+        h('button',{class:'btn primary',onclick:()=>{TN.i++;toneRound();}},'Siguiente')));
+    setTimeout(()=>feedback.scrollIntoView({behavior:'smooth',block:'start'}),160);
+  }
+  show(h('div',{class:'wrap'},toneBar(),
+    h('div',{class:'card',style:'text-align:center'},playBtnBig(wd.w),
+      h('p',{class:'muted',style:'margin:14px 0 0'},'Escucha la palabra: ¿qué dibujo tienen sus tonos?')),
+    h('div',{class:'wordgrid'},cards),feedback));
+  if(audioOn())setTimeout(()=>speak(wd.w,true),350);
+}
+function endTones(){
+  view='tones';const total=TN.answers.length,ok=TN.ok;const pct=total?Math.round(100*ok/total):0;
+  const conf=topConfusions(3);
+  show(h('div',{class:'wrap'},
+    h('div',{class:'card',style:'text-align:center'},
+      h('div',{class:'big k',lang:'zh-Hans',style:'color:'+(pct>=60?'var(--ok)':'var(--seal)')},'声'),
+      h('h2',{style:'margin:8px 0 2px;font-size:22px;text-transform:none;letter-spacing:0;color:var(--ink)'},'Sesión terminada'),
+      h('div',{style:'font-size:40px;font-weight:700'},ok+' / '+total),
+      h('p',{class:'muted',style:'margin:4px 0 0'},pct+'% · mejor combo '+TN.best)),
+    conf.length?h('div',{class:'card'},h('h2',null,'Lo que más confundes'),
+      h('div',{class:'menu'},conf.map(c=>h('div',{class:'mitem'},
+        h('span',{style:'display:flex;align-items:center;gap:8px'},svgEl(toneSVG(c.a,46)),
+          h('span',null,'oíste ',h('b',{style:'color:'+TONE_COLOR[c.a]},TONE_ORD[c.a].toLowerCase()),' y elegiste ',h('b',{style:'color:'+TONE_COLOR[c.b]},TONE_ORD[c.b].toLowerCase()))),
+        h('span',{class:'sub'},'×'+c.n))),
+      h('p',{class:'muted',style:'margin:8px 0 0;font-size:12px'},'Los tonos que más fallas salen más a menudo, para que los afiances.'))):null,
+    h('button',{class:'btn primary block',onclick:()=>startTones(TN.mode)},'Otra ronda'),
+    h('button',{class:'btn block',onclick:renderToneHome},'Volver')));
+}
+
+/* ---------- decir el tono (micrófono) ---------- */
+let micSupported=(typeof window!=='undefined')&&!!(window.AudioContext||window.webkitAudioContext)&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+function detectToneFromPitch(f0){
+  const v=f0.filter(x=>x>60&&x<500);if(v.length<6)return null;
+  const n=v.length,semis=v.map(x=>12*Math.log2(x));
+  const a=semis.slice(0,Math.max(1,Math.floor(n*0.25))).reduce((s,x)=>s+x,0)/Math.max(1,Math.floor(n*0.25));
+  const b=semis.slice(Math.floor(n*0.75)).reduce((s,x)=>s+x,0)/Math.max(1,n-Math.floor(n*0.75));
+  const min=Math.min(...semis),max=Math.max(...semis),mid=semis[Math.floor(n/2)];
+  const slope=b-a,range=max-min;
+  if(min<a-1.2&&min<b-1.2&&range>2)return 3;
+  if(slope>1.5)return 2;if(slope<-1.5)return 4;if(range<2.2)return 1;return slope>0?2:4;
+}
+function autocorr(buf,sr){
+  let best=-1,bestoff=-1,rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);if(rms<0.01)return -1;
+  const MIN=Math.floor(sr/500),MAX=Math.floor(sr/60);
+  for(let off=MIN;off<=MAX;off++){let c=0;for(let i=0;i<buf.length-off;i++)c+=buf[i]*buf[i+off];if(c>best){best=c;bestoff=off;}}
+  return bestoff>0?sr/bestoff:-1;
+}
+async function recordTone(ms){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const ac=new AC();const src=ac.createMediaStreamSource(stream);const an=ac.createAnalyser();an.fftSize=2048;src.connect(an);
+  const buf=new Float32Array(an.fftSize);const f0=[];const t0=performance.now();
+  return new Promise(res=>{(function tick(){an.getFloatTimeDomainData(buf);const f=autocorr(buf,ac.sampleRate);if(f>0)f0.push(f);
+    if(performance.now()-t0<ms)requestAnimationFrame(tick);else{stream.getTracks().forEach(t=>t.stop());ac.close();res(f0);}})();});
+}
+function startSpeak(){
+  const al=TONES.filter(tonesAllowed);
+  TN={mode:'speak',items:shuffle(al).slice(0,10).map(g=>({g})),i:0,ok:0,combo:0,best:0,answers:[]};
+  speakRound();
+}
+function speakRound(){
+  view='tones';if(TN.i>=TN.items.length)return endTones();
+  const g=TN.items[TN.i].g;const target=pick(g.items);
+  const status=h('div',{class:'muted',style:'margin-top:12px;min-height:22px'},'Pulsa "Grabar" y di la sílaba.');
+  const result=h('div',{class:'wrap'});let busy=false;
+  const recBtn=h('button',{class:'btn primary block',onclick:go},'🎙 Grabar (1,2 s)');
+  async function go(){
+    if(busy)return;busy=true;recBtn.disabled=true;status.textContent='Grabando… di "'+target.py+'"';
+    try{const f0=await recordTone(1200);const got=detectToneFromPitch(f0);const ok=got===target.t;
+      status.textContent=got?('Detecté: '+TONE_ORD[got]):'No te oí bien. Prueba otra vez, más alto.';
+      if(got){TN.answers.push({ok});if(ok){TN.ok++;}}
+      result.replaceChildren(
+        h('div',{class:'verdict '+(got?(ok?'good':'again'):'again')},h('span',{class:'big'},got?(ok?'◎':'△'):'…'),
+          h('div',null,got?(ok?'¡Bien! Era '+TONE_ORD[target.t]:'Querías '+TONE_ORD[target.t]+', sonó como '+TONE_ORD[got]):'No se reconoció el tono',
+            h('small',null,target.c+'  '+target.py+' · '+TONE_TIP[target.t]))),
+        h('div',{class:'row'},h('button',{class:'btn',onclick:()=>speak(target.c,true)},'▶ Oír modelo'),
+          h('button',{class:'btn',onclick:()=>{busy=false;recBtn.disabled=false;status.textContent='Pulsa "Grabar" y di la sílaba.';result.replaceChildren();}},'Repetir')),
+        h('button',{class:'btn primary block',onclick:()=>{TN.i++;speakRound();}},'Siguiente'));
+    }catch(e){status.textContent='No se pudo usar el micrófono. Revisa el permiso del navegador.';
+      result.replaceChildren(h('button',{class:'btn block',onclick:()=>{busy=false;recBtn.disabled=false;}},'Reintentar'),
+        h('button',{class:'btn primary block',onclick:()=>{TN.i++;speakRound();}},'Saltar'));}
+  }
+  show(h('div',{class:'wrap'},
+    h('div',{class:'bar'},h('button',{class:'iconbtn',onclick:renderToneHome,'aria-label':'Salir'},'Salir'),
+      h('div',{class:'prog'},h('i',{style:'width:'+Math.round(100*TN.i/TN.items.length)+'%'})),
+      h('span',{class:'tag'},'Decir · '+(TN.i+1)+'/'+TN.items.length)),
+    h('div',{class:'card',style:'text-align:center'},
+      h('p',{class:'muted',style:'margin:0 0 10px'},'Di esta sílaba con su tono'),
+      h('div',{class:'bigword',lang:'zh-Hans',style:'font-size:64px'},target.c),
+      svgEl(toneSVG(target.t,120)),
+      h('div',{class:'py',style:'font-size:26px'},target.py),
+      h('div',{class:'muted'},TONE_ORD[target.t]+': '+TONE_TIP[target.t]),
+      h('button',{class:'playbtn',style:'margin-top:10px',onclick:()=>speak(target.c,true)},'▶ Oír modelo'),status),
+    recBtn,result));
+}
+
+/* ---------- pantalla principal ---------- */
+function renderToneHome(){
+  view='tonesHome';
+  const ans=(P.tc?Object.values(P.tc).reduce((a,b)=>a+b,0):0);
+  const conf=topConfusions(1)[0];
+  show(h('div',{class:'wrap'},
+    h('div',{class:'top'},h('h1',{style:'margin:0;font-size:20px'},'Entrenador de tonos'),h('button',{class:'iconbtn',onclick:renderHome},'Inicio')),
+    h('div',{class:'card'},
+      h('p',{class:'muted',style:'margin:0 0 4px'},'En mandarín el tono cambia el significado: mā es mamá, mǎ es caballo. Primero mira y escucha cada curva; luego entrena el oído.'),
+      h('div',{class:'toneguides'},[1,2,3,4].map(toneGuideCard)),
+      h('p',{class:'muted',style:'margin:10px 0 0;font-size:12px'},'Toca una curva para oírla. Truco: acompaña el tono con la mano en el aire mientras lo dices.')),
+    h('h2',{style:'margin:4px 2px'},'Entrena el oído'),
+    h('div',{class:'menu'},
+      h('button',{class:'mitem',onclick:()=>startTones('pairs')},h('span',null,h('b',null,'Parejas'),h('span',{class:'sub'},'¿Cuál de las dos has oído? · '+toneRounds+' rondas')),h('span',{class:'cj'},'2')),
+      h('button',{class:'mitem',onclick:()=>startTones('four')},h('span',null,h('b',null,'Los cuatro tonos'),h('span',{class:'sub'},'Una sílaba, cuatro curvas · '+toneRounds+' rondas')),h('span',{class:'cj'},'4')),
+      h('button',{class:'mitem',onclick:()=>startTones('words')},h('span',null,h('b',null,'Palabras'),h('span',{class:'sub'},'Dos sílabas: reconoce la combinación · '+toneRounds+' rondas')),h('span',{class:'cj'},'词'))),
+    h('div',{class:'card'},h('h2',null,'Decir el tono'),
+      micSupported?h('div',null,
+        h('p',{class:'muted',style:'margin:0 0 10px'},'Di la sílaba en voz alta y la app intenta reconocer el tono por el micrófono. Funciona mejor con sílabas largas y claras, en silencio.'),
+        h('button',{class:'btn block',onclick:startSpeak},'Empezar'))
+        :h('p',{class:'muted',style:'margin:0'},'Tu navegador no permite grabar del micrófono, así que esta parte no está disponible aquí.'),
+      h('p',{class:'muted',style:'margin:10px 0 0;font-size:12px'},'La detección del tono es aproximada. Es una ayuda para practicar, no una corrección exacta.')),
+    ans>0?h('div',{class:'card'},h('h2',null,'Tu oído'),
+      h('p',{class:'muted',style:'margin:0 0 8px'},ans+' confusiones registradas.'),
+      conf?h('div',{class:'mitem'},h('span',{style:'display:flex;align-items:center;gap:8px'},svgEl(toneSVG(conf.a,46)),
+        h('span',null,'oíste ',h('b',{style:'color:'+TONE_COLOR[conf.a]},TONE_ORD[conf.a].toLowerCase()),' y elegiste ',h('b',{style:'color:'+TONE_COLOR[conf.b]},TONE_ORD[conf.b].toLowerCase()))),h('span',{class:'sub'},'×'+conf.n)):null):null,
+    h('p',{class:'muted',style:'text-align:center'},'Sílabas de tus niveles activos: '+P.s.lv.map(l=>LVNAME[l]).join(', ')+'.')));
+}
+
+/* ================= EXAMEN DE PRÁCTICA (HSK) ================= */
+let GRAMMAR=[],READING=[],LISTEN=[],EX=null,examLv=0,examN=20,examCat='todo';
+const CJK=/[一-鿿]/;
+const EXCATS=[['todo','Todo'],['caracteres','Caracteres'],['vocab','Vocabulario'],['gramatica','Gramática'],['lectura','Lectura'],['audio','Audio']];
+const CATLV={gramatica:[1,2],lectura:[1,2],audio:[1,2]};
+const CATDESC={todo:'Mezcla de caracteres, vocabulario, gramática, lectura y audio.',caracteres:'Significado, carácter y pinyin con tono.',vocab:'Pinyin con tono y significado de palabras.',gramatica:'Elige la palabra que completa la frase. Solo HSK 1 y 2.',lectura:'Textos cortos con preguntas de comprensión. Solo HSK 1 y 2.',audio:'Escucha una frase con la voz china del móvil y responde. Solo HSK 1 y 2.'};
+const OWN=['todo','gramatica','lectura','audio'];
+const OWNNOTE='Las preguntas de gramática, lectura y audio las creó Claude con textos sencillos. No son preguntas oficiales de HSK ni las ha revisado ningún profesor.';
+function optsFrom(arr,ans){return shuffle(arr.map(x=>({t:x,c:x===ans?1:0})));}
+function altPinyin(py,n){const sy=py.split(' ');const seen=new Set([py]),out=[];let g=0;
+  while(out.length<n&&g++<60){const i=Math.floor(Math.random()*sy.length);const alts=toneVariants(sy[i]);if(!alts.length)continue;const a=sy.slice();a[i]=pick(alts);const r=a.join(' ');if(!seen.has(r)){seen.add(r);out.push(r);}}
+  return out;}
+function genChars(levels){const ks=K.filter(k=>levels.indexOf(k.lv)>=0);if(ks.length<5)return null;const r=Math.random();return r<0.34?qMeaning(pick(ks),ks):r<0.67?qHanziId(pick(ks),ks):qCharPy(pick(ks));}
+function examWords(levels){return VOCAB.filter(v=>levels.indexOf(v.lv)>=0&&v.g);}
+function genVocab(levels){const ws=examWords(levels);if(ws.length<8)return null;const r=Math.random();return r<0.4?qVPinyin(pick(ws),ws):r<0.75?qVMean(pick(ws),ws):qVWord(pick(ws),ws);}
+function qMeaning(k,ks){
+  const m=x=>x.en[0]||'';if(!m(k))return null;
+  const ds=shuffle(ks.filter(x=>x.c!==k.c&&m(x)&&m(x)!==m(k))).slice(0,3);if(ds.length<3)return null;
+  return {prompt:'¿Qué significa?',big:k.c,bt:'hanzi',opts:shuffle([{t:m(k),c:1}].concat(ds.map(x=>({t:m(x)})))),review:k.c+' = '+m(k)+' ('+k.py+')'};
+}
+function qHanziId(k,ks){
+  const ds=shuffle(ks.filter(x=>x.c!==k.c)).slice(0,3);if(ds.length<3)return null;
+  return {prompt:'¿Cuál es este carácter?',big:k.en.slice(0,2).join('; '),bt:'text',sub:k.py,glyphs:1,opts:shuffle([{t:k.c,c:1}].concat(ds.map(x=>({t:x.c})))),review:(k.en[0]||'')+' = '+k.c+' ('+k.py+')'};
+}
+function qCharPy(k){
+  const alts=shuffle(toneVariants(k.py)).slice(0,3);if(alts.length<3)return null;
+  return {prompt:'¿Cómo se pronuncia? (con tono)',big:k.c,bt:'hanzi',opts:shuffle([{t:k.py,c:1}].concat(alts.map(t=>({t})))),review:k.c+' = '+k.py};
+}
+function qVPinyin(w,ws){
+  let alts=altPinyin(w.p,3);
+  if(alts.length<3){const n=w.p.split(' ').length;for(const x of shuffle(ws)){if(alts.length>=3)break;if(x.p!==w.p&&x.p.split(' ').length===n&&alts.indexOf(x.p)<0)alts.push(x.p);}}
+  if(alts.length<3)return null;
+  return {prompt:'¿Cómo se pronuncia? (con tono)',big:w.w,bt:'word',opts:shuffle([{t:w.p,c:1}].concat(alts.map(t=>({t})))),review:w.w+' = '+w.p};
+}
+function qVMean(w,ws){
+  const ds=shuffle(ws.filter(x=>x.w!==w.w&&x.g!==w.g)).slice(0,3);if(ds.length<3)return null;
+  return {prompt:'¿Qué significa?',big:w.w,bt:'word',sub:w.p,opts:shuffle([{t:w.g,c:1}].concat(ds.map(x=>({t:x.g})))),review:w.w+' = '+w.g+' ('+w.p+')'};
+}
+function qVWord(w,ws){
+  const ds=shuffle(ws.filter(x=>x.w!==w.w&&x.g!==w.g)).slice(0,3);if(ds.length<3)return null;
+  return {prompt:'¿Qué palabra es?',big:w.g,bt:'text',opts:shuffle([{t:w.w,c:1}].concat(ds.map(x=>({t:x.w})))),review:w.g+' = '+w.w+' ('+w.p+')'};
+}
+function gramPool(levels){return GRAMMAR.filter(x=>levels.indexOf(x.lv)>=0).map(x=>({cat:'grammar',prompt:'Completa la frase',sentence:x.s,opts:optsFrom(x.o,x.a),review:x.s.replace('＿','【'+x.a+'】')+'  '+x.t}));}
+function readPool(levels){const out=[];READING.filter(p=>levels.indexOf(p.lv)>=0).forEach(p=>p.qs.forEach(qq=>out.push({cat:'reading',passage:p.text,prompt:qq.q,opts:optsFrom(qq.o,qq.a),review:qq.q+' → '+qq.a,tr:p.tr})));return out;}
+function audioPool(levels){return LISTEN.filter(x=>levels.indexOf(x.lv)>=0).map(x=>({cat:'audio',say:x.say,prompt:x.q,opts:optsFrom(x.o,x.a),review:x.q+' → '+x.a+'  ('+x.say+')',tr:x.t}));}
+function genN(fn,levels,n){const a=[],seen={};let g=0;while(a.length<n&&g++<n*30){const q=fn(levels);if(q){const key=q.big+'|'+q.review;if(seen[key])continue;seen[key]=1;q.cat=q.cat||'mc';a.push(q);}}return a;}
+function makeExam(cat,levels,n){
+  if(cat==='caracteres')return genN(genChars,levels,n);
+  if(cat==='vocab')return genN(genVocab,levels,n);
+  if(cat==='gramatica')return shuffle(gramPool(levels)).slice(0,n);
+  if(cat==='lectura')return shuffle(readPool(levels)).slice(0,n);
+  if(cat==='audio')return shuffle(audioPool(levels)).slice(0,n);
+  const bag=[],half=Math.ceil(n/2);
+  for(let i=0;i<half;i++){const k=genChars(levels);if(k){k.cat='mc';bag.push(k);}const v=genVocab(levels);if(v){v.cat='mc';bag.push(v);}}
+  bag.push(...shuffle(gramPool(levels)).slice(0,Math.ceil(n/4)),...shuffle(readPool(levels)).slice(0,Math.ceil(n/5)),...shuffle(audioPool(levels)).slice(0,Math.ceil(n/5)));
+  return shuffle(bag).slice(0,n);
+}
+function fmtTime(ms){const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function examLevels(){return examLv?[examLv]:P.s.lv.slice();}
+function catLevels(){const allow=CATLV[examCat];let lv=examLevels();if(allow)lv=lv.filter(l=>allow.indexOf(l)>=0);if(!lv.length)lv=allow?allow.slice():[1];return lv;}
+function renderExam(){
+  view='examHome';
+  const restricted=!!CATLV[examCat];
+  const catChips=EXCATS.map(([id,nm])=>h('button',{class:'chip','aria-pressed':String(examCat===id),onclick:()=>{examCat=id;if(CATLV[id]&&examLv>2)examLv=0;renderExam();}},nm));
+  const lvOpts=restricted?[0,1,2]:[0,1,2,3,4,5,6];
+  const lvChips=lvOpts.map(l=>h('button',{class:'chip','aria-pressed':String(examLv===l),onclick:()=>{examLv=l;renderExam();}},l?LVNAME[l]:(restricted?'HSK 1 y 2':'Mis niveles')));
+  const lenChips=[10,20,30].map(nn=>h('button',{class:'chip','aria-pressed':String(examN===nn),onclick:()=>{examN=nn;renderExam();}},nn+' preguntas'));
+  show(h('div',{class:'wrap'},
+    h('div',{class:'top'},h('h1',{style:'margin:0;font-size:20px'},'Examen de práctica'),h('button',{class:'iconbtn',onclick:renderHome},'Inicio')),
+    h('div',{class:'card'},
+      h('p',{class:'muted',style:'margin:0 0 10px'},'Test cronometrado estilo HSK. Responde sin ver si aciertas; al final te doy la nota, el tiempo y los fallos.'),
+      h('h2',null,'Categoría'),h('div',{class:'chips',style:'margin-bottom:6px'},catChips),
+      h('p',{class:'muted',style:'margin:0 0 12px;font-size:13px'},CATDESC[examCat]),
+      h('h2',null,'Nivel'),h('div',{class:'chips',style:'margin-bottom:12px'},lvChips),
+      h('h2',null,'Preguntas'),h('div',{class:'chips'},lenChips)),
+    h('button',{class:'btn primary block',onclick:()=>startExam()},'Empezar examen'),
+    OWN.indexOf(examCat)>=0?h('p',{class:'muted',style:'text-align:center;font-size:12px'},OWNNOTE):null,
+    examCat==='audio'?h('p',{class:'muted',style:'text-align:center;font-size:12px'},'El audio usa la voz china de tu móvil. Si no tienes ninguna, verás el texto escrito.'):null));
+}
+function startExam(){
+  const qs=makeExam(examCat,catLevels(),examN);
+  if(qs.length<4){
+    const msg=examCat==='gramatica'?'No hay bastantes preguntas de gramática para ese nivel.':examCat==='lectura'?'No hay bastantes textos de lectura para ese nivel.':examCat==='audio'?'No hay bastantes preguntas de audio para ese nivel.':'No hay bastante material en ese nivel para un examen. Activa más niveles o elige otra categoría.';
+    show(h('div',{class:'wrap'},h('div',{class:'card'},h('p',null,msg)),h('button',{class:'btn primary block',onclick:renderExam},'Atrás')));return;}
+  EX={qs,i:0,answers:[],t0:Date.now(),timer:null};
+  examCard();
+}
+function exitExam(){if(EX&&EX.timer)clearInterval(EX.timer);EX=null;renderExam();}
+function examCard(){
+  view='exam';
+  const q=EX.qs[EX.i];
+  const timeEl=h('span',{class:'count-txt',id:'extime'},fmtTime(Date.now()-EX.t0));
+  if(EX.timer)clearInterval(EX.timer);
+  EX.timer=setInterval(()=>{const e=document.getElementById('extime');if(e&&EX)e.textContent=fmtTime(Date.now()-EX.t0);else clearInterval(EX.timer);},1000);
+  const bar=h('div',{class:'bar'},
+    h('button',{class:'iconbtn',onclick:exitExam,'aria-label':'Salir'},'Salir'),
+    h('div',{class:'prog'},h('i',{style:'width:'+Math.round(100*EX.i/EX.qs.length)+'%'})),
+    h('span',{class:'tag'},(EX.i+1)+'/'+EX.qs.length),timeEl);
+  let answered=false;
+  const buttons=q.opts.map((o,idx)=>h('button',{class:'opt',lang:CJK.test(o.t)?'zh-Hans':null,onclick:()=>choose(idx)},o.t));
+  function choose(idx){
+    if(answered)return;answered=true;
+    const o=q.opts[idx];buttons[idx].classList.add('sel');
+    EX.answers.push({correct:!!o.c,chosen:o.t,review:q.review,cat:q.cat,tr:q.tr||''});
+    setTimeout(()=>{EX.i++;if(EX.i>=EX.qs.length)endExam();else examCard();},260);
+  }
+  let card;
+  if(q.cat==='grammar'){
+    const parts=q.sentence.split('＿');
+    card=h('div',{class:'q'},h('div',{class:'ask'},q.prompt),h('div',{class:'exsent',lang:'zh-Hans'},parts[0],h('span',{class:'blank'},'＿'),parts[1]||''));
+  }else if(q.cat==='reading'){
+    card=h('div',{class:'q'},h('div',{class:'exread',lang:'zh-Hans'},q.passage),h('div',{class:'ask',style:'margin-top:12px'},q.prompt));
+  }else if(q.cat==='audio'){
+    const voice=hasVoice();
+    const playBtn=h('button',{class:'playbtn',onclick:()=>speak(q.say,true)},'▶ Escuchar');
+    const fallback=voice?null:h('div',{class:'exsent',lang:'zh-Hans',style:'margin-top:10px'},q.say);
+    if(voice)setTimeout(()=>speak(q.say,true),350);
+    card=h('div',{class:'q'},h('div',{class:'ask'},voice?'Escucha y responde':'Lee y responde (sin voz china)'),playBtn,fallback,h('div',{class:'ask',style:'margin-top:12px'},q.prompt));
+  }else{
+    const bigEl=q.bt==='hanzi'?h('div',{class:'big',lang:'zh-Hans'},q.big):q.bt==='word'?h('div',{class:'bigw',lang:'zh-Hans'},q.big):h('div',{class:'ask2'},q.big);
+    card=h('div',{class:'q'},h('div',{class:'ask'},q.prompt),bigEl,q.sub?h('div',{class:'ask',style:'margin-top:4px'},q.sub):null);
+  }
+  show(h('div',{class:'wrap'},bar,h('div',{class:'card'},card),h('div',{class:'opts'+(q.glyphs?' glyphs':'')},buttons)));
+}
+function endExam(){
+  view='examDone';
+  if(EX.timer)clearInterval(EX.timer);
+  const total=EX.answers.length,correct=EX.answers.filter(a=>a.correct).length;
+  const pct=total?Math.round(100*correct/total):0,ms=Date.now()-EX.t0;
+  const wrong=EX.answers.filter(a=>!a.correct);
+  const own=EX.answers.some(a=>a.cat==='grammar'||a.cat==='reading'||a.cat==='audio');
+  P.ex=(P.ex||[]);P.ex.unshift({d:Date.now(),cat:examCat,n:total,ok:correct,ms});P.ex=P.ex.slice(0,20);save();
+  const el=h('div',{class:'wrap'},
+    h('div',{class:'card',style:'text-align:center'},
+      h('div',{class:'big k',lang:'zh-Hans',style:'color:'+(pct>=60?'var(--ok)':'var(--seal)')},pct>=60?'合':'✕'),
+      h('h2',{style:'margin:6px 0 2px;font-size:22px;text-transform:none;letter-spacing:0;color:var(--ink)'},'Examen terminado'),
+      h('div',{style:'font-size:40px;font-weight:700;font-variant-numeric:tabular-nums'},correct+' / '+total),
+      h('p',{class:'muted',style:'margin:4px 0 0'},pct+'% · Tiempo '+fmtTime(ms))),
+    wrong.length?h('div',{class:'card'},h('h2',null,'Fallos ('+wrong.length+')'),
+      h('div',{class:'menu'},wrong.map(a=>h('div',{class:'mitem'},h('span',null,h('b',null,a.review),h('span',{class:'sub'},'Tu respuesta: '+a.chosen+(a.tr?'  ·  '+a.tr:'')))))))
+      :h('p',{class:'lcount'},'¡Perfecto, sin fallos!'),
+    own?h('p',{class:'muted',style:'text-align:center;font-size:12px'},OWNNOTE):null,
+    h('button',{class:'btn primary block',onclick:()=>{EX=null;renderExam();}},'Otro examen'),
+    h('button',{class:'btn block',onclick:()=>{EX=null;renderHome();}},'Inicio'));
+  EX=null;show(el);
+}
+
 /* ---------- arranque ---------- */
 async function boot(){
   try{
-    const [a,b,vo,cl]=await Promise.all([
+    const [a,b,vo,cl,gr,rd,ls,tn,wt]=await Promise.all([
       fetch('hanzi.json').then(r=>r.json()),
       fetch('strokes.json').then(r=>r.json()),
       fetch('vocab.json').then(r=>r.json()),
-      fetch('classifiers.json').then(r=>r.json())]);
+      fetch('classifiers.json').then(r=>r.json()),
+      fetch('grammar.json').then(r=>r.json()),
+      fetch('reading.json').then(r=>r.json()),
+      fetch('listen.json').then(r=>r.json()),
+      fetch('tones.json').then(r=>r.json()),
+      fetch('wordtones.json').then(r=>r.json())]);
+    GRAMMAR=gr;READING=rd;LISTEN=ls;TONES=tn;WORDTONES=wt;
     K=a;for(const k of K)KM[k.c]=k;
     for(const r of b)S[r.c]={s:r.s,m:r.m};
     VOCAB=vo;CLL=cl;for(const m of cl)CLM[m.c]=m;
